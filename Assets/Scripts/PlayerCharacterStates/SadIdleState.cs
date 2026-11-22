@@ -16,6 +16,8 @@ namespace AdventureSample.Player
             _ctx.Animator.SetFloat("Speed", 0f);
             _ctx.Animator.SetBool("SadIdle", true);
             _ctx.LookAt.SetLooking(false);
+
+            EventManager<string>.StartListening(GameEvents.WeaponArmed, onWeaponArmed); // 订阅
         }
 
         public void OnUpdate()
@@ -33,6 +35,20 @@ namespace AdventureSample.Player
         public void OnExit()
         {
             _ctx.Animator.SetBool("SadIdle", false);
+
+            EventManager<string>.StopListening(GameEvents.WeaponArmed, onWeaponArmed); // 取消订阅
+        }
+
+                private void onWeaponArmed(string weaponId)
+        {
+            if (weaponId == WeaponNames.Fist) return;
+            
+            else
+            {
+                _ctx.Animator.runtimeAnimatorController = _ctx.WeaponController.OverrideController;
+                _machine.ChangeState(_machine.Armed);
+            }
+               
         }
     }
 }

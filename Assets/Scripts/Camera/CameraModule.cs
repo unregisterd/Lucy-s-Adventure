@@ -50,8 +50,8 @@ namespace AdventureSample.Player
                 return;
             }
 
-            _defaultDistance = _follow.CameraDistance;   // prefab 里是 4
-            _defaultOffset = _follow.ShoulderOffset;     // prefab 里是 (1, 0, 0)
+            _defaultDistance = _follow.CameraDistance;   
+            _defaultOffset = _follow.ShoulderOffset;    
             _currentDistance = _defaultDistance;
             _currentOffset = _defaultOffset;
         }

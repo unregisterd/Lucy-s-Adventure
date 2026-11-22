@@ -15,12 +15,16 @@ namespace AdventureSample.Player
             _ctx = _machine.Context;
         }
 
+
+
         public void OnEnter()
         {
             _ctx.Animator.SetBool("IsArmed", true);
             _ctx.Animator.SetBool("IsAiming", false);
-            _machine.Context.SpineAdjuster.SetDown(true, 6); // 持枪时调整脊椎
+            _machine.Context.SpineAdjuster.SetDown(true, 5); // 持枪时调整脊椎
             _ctx.WeaponController.ShowWeapon();
+
+            EventManager<string>.StartListening(GameEvents.WeaponArmed, onWeaponArmed); // 订阅
 
             if (_ctx != null) _machine.Context.LookAt.SetLooking(false); // 持枪时禁用3米视线
             EventManager<string>.TriggerEvent(GameEvents.InArmedState, _ctx.WeaponController.BulletsId);
@@ -36,25 +40,33 @@ namespace AdventureSample.Player
                 return;
             }
 
-            // 按 M 键 -> 播放收枪动画
-            if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
-            {
-                _machine.ChangeState(_machine.PutGunBack);
-            }
-
             // 进入装弹
             if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame && _ctx.WeaponController.BulletsLeft > 0 && _ctx.WeaponController.CurrentBullets < _ctx.WeaponController.BulletsMag)
             {
                 _ctx.Animator.SetTrigger("Reload");
-                _ctx.WeaponController.ReloadBullets();
-
+                // _ctx.WeaponController.ReloadBullets();
             }
-            
         }
 
         public void OnExit() 
         {
             _ctx.SpineAdjuster.SetDown(false, 0); // 退出持枪，恢复脊椎
+            EventManager<string>.StopListening(GameEvents.WeaponArmed, onWeaponArmed); // 取消订阅
+        }
+
+                private void onWeaponArmed(string weaponId)
+        {
+            if (weaponId == WeaponNames.Fist)
+            {
+                // 播放收枪动画
+                _machine.ChangeState(_machine.PutGunBack);
+                
+            }
+            else
+            {
+                _ctx.Animator.runtimeAnimatorController = _ctx.WeaponController.OverrideController;
+            }
+               
         }
     }
 }

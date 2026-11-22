@@ -21,8 +21,10 @@ MonoBehaviour:
   muzzlePoint: {fileID: 6034155593767105011, guid: 1e9604562ac6bc244b5cb978fb839ed4,
     type: 3}
   bulletsId: rifleBullet
+  bulletsShootOnce: 3
   bulletsMag: 30
   shootRange: 40
   fireRate: 0.5
   animatorOverride: {fileID: 22100000, guid: 3252e88975e296344a7963892fdbf48a, type: 2}
-  impulseTime: 0.3
+  impulsePower: 0.5
+  impulseDuration: 0.4

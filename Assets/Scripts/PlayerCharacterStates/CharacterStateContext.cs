@@ -21,6 +21,7 @@ namespace AdventureSample.Player
         public GameObject CrosshairUI { get; private set; } // 准星UI
         public CameraModule CameraModule { get; private set; }
         public SpineAdjuster SpineAdjuster { get; private set; } // 脊椎模块，用于瞄准时的骨骼旋转
+        public RuntimeAnimatorController InitialAnimatorController {get; private set;}
 
         public CharacterStateContext(Animator Animator, Transform Transform, ThirdPersonController Controller, StarterAssetsInputs Input, LookAtModule LookAt, WeaponController WeaponController, GameObject CrosshairUI, CameraModule CameraModule, SpineAdjuster SpineAdjuster)
         {
@@ -33,6 +34,7 @@ namespace AdventureSample.Player
             this.CrosshairUI = CrosshairUI;
             this.CameraModule = CameraModule;
             this.SpineAdjuster = SpineAdjuster;
+            InitialAnimatorController = Animator.runtimeAnimatorController;
         }
 
     }

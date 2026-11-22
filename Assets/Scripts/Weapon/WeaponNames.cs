@@ -3,6 +3,7 @@
 /// </summary>
 public static class WeaponNames
 {
+    public const string Fist = "fist"; // 空手
     public const string Pistol = "pistol"; // 手枪
-    public const string Refle = "rifle"; // 步枪
+    public const string Rifle = "rifle"; // 步枪
 }

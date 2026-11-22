@@ -1,5 +1,6 @@
 using UnityEngine;
 using Cinemachine;
+using System.Collections.Generic;
 
 namespace AdventureSample.Player
 {
@@ -14,12 +15,17 @@ namespace AdventureSample.Player
         /// <summary>
         /// 武器设置
         /// </summary>
-        [Tooltip("WeaponSocket 拖进来")]
+        [Tooltip("WeaponSocket")]
         [SerializeField] private Transform weaponSocket;
         private string _currentWeaponId; // 当前所使用的武器 Id
         private GameObject _weaponPrefab;
         private GameObject _currentWeapon;
         private Transform _muzzlePoint;
+
+        /// <summary>
+        /// 武器缓存
+        /// </summary>
+        private readonly Dictionary<string, GameObject> _weaponInstances = new Dictionary<string, GameObject>();
 
         /// <summary>
         /// 子弹设置
@@ -32,6 +38,10 @@ namespace AdventureSample.Player
         public int BulletsLeft => _bulletsLeft;
         private int _currentBullets = 0; // 当前子弹数量
         public int CurrentBullets => _currentBullets;
+        private int _bulletsShootOnce;
+
+        /// <summary> 用字典保存弹匣中的子弹数量 </summary>
+        private readonly Dictionary<string, int> _ammoInMagazines = new Dictionary<string, int>();
         
         /// <summary>
         /// 射击参数
@@ -42,7 +52,8 @@ namespace AdventureSample.Player
 
         [Header("射击反馈")]
         [SerializeField] private CinemachineImpulseSource _impulse;
-        private float _impulseTime;
+        private float _impulsePower; // 相机的冲量强度
+        private float _impulseDuration; // 反馈的持续时间
 
         [Tooltip("物品信息总表")]
         [SerializeField] private ItemDatabase itemDatabase;
@@ -52,18 +63,14 @@ namespace AdventureSample.Player
         private bool _canShoot = true; // 是否可以开火
 
         
-        
-        
-        
-
         private void OnEnable()
         {
-            EventManager<string>.StartListening(GameEvents.WeaponlArmed, OnWeaponArmed);
+            EventManager<string>.StartListening(GameEvents.WeaponArmed, OnWeaponArmed);
         }
 
         private void OnDisable()
         {
-            EventManager<string>.StopListening(GameEvents.WeaponlArmed, OnWeaponArmed);
+            EventManager<string>.StopListening(GameEvents.WeaponArmed, OnWeaponArmed);
         }
 
         private void OnWeaponArmed(string weaponId)
@@ -71,8 +78,13 @@ namespace AdventureSample.Player
             // 查找背包，看看有没有这个武器
             if(!ItemInventory.Instance.Has(weaponId))
             {
-                Debug.LogError($"找不到该武器: {weaponId}", this);
                 return;
+            }
+
+            // 切换武器时保存之前的武器弹匣
+            if (!string.IsNullOrEmpty(_currentBulletsId))
+            {
+                _ammoInMagazines[_currentWeaponId] = _currentBullets;
             }
 
             // 查总表，获取关键信息参数
@@ -83,18 +95,35 @@ namespace AdventureSample.Player
                 return;
             }
 
-            _weaponPrefab = def.weaponPrefab;
-            _currentWeapon = Instantiate(_weaponPrefab, weaponSocket, false);
-            ShowWeapon();
+            // 切换武器时确保隐藏之前的武器
+            if(_currentWeapon != null)
+            {
+                HideWeapon();
+            }
 
+            _weaponPrefab = def.weaponPrefab;
             _muzzlePoint = def.muzzlePoint;
             _currentWeaponId = weaponId;
+
+            if(!_weaponInstances.TryGetValue(_currentWeaponId, out _currentWeapon))
+            {
+                _currentWeapon = Instantiate(_weaponPrefab, weaponSocket, false);
+                _weaponInstances.Add(_currentWeaponId, _currentWeapon);
+            }
+            ShowWeapon();
+
+            // 更新弹匣数量
+            _currentBullets = _ammoInMagazines.ContainsKey(_currentWeaponId) ? _ammoInMagazines[_currentWeaponId] : 0;
+
             _currentBulletsId = def.bulletsId;
             _bulletsMag = def.bulletsMag;
             _shootRange = def.shootRange;
             _fireRate = def.fireRate;
-            _impulseTime = def.impulseTime;
+            _impulsePower = def.impulsePower;
+            _impulseDuration = def.impulseDuration;
             _overrideController = def.animatorOverride;
+            _bulletsShootOnce = def.bulletsShootOnce;
+
 
             if (ItemInventory.Instance.Has(_currentBulletsId))
             {
@@ -116,21 +145,18 @@ namespace AdventureSample.Player
             UpdataLeftBullets();
         }
 
-        // 更新剩余子弹
+        // 更新剩余和现有子弹
         public void UpdataLeftBullets()
         {
-            // 实时检查剩余的子弹数量
-            if (ItemInventory.Instance.Has(_currentBulletsId))
-            {
-                Debug.Log("背包中有该武器的子弹");
-                _bulletsLeft = ItemInventory.Instance.GetCount(_currentBulletsId);
-            }
+            // 实时检查背包中剩余的子弹数量
+            _bulletsLeft = ItemInventory.Instance.Has(_currentBulletsId) 
+                ? ItemInventory.Instance.GetCount(_currentBulletsId) : 0;
         }
     
         
         public void Shoot()
         {
-            if (_camera == null) return;
+            if (_camera == null || !_canShoot) return;
             
             if(_currentBullets <= 0)
             {
@@ -138,11 +164,15 @@ namespace AdventureSample.Player
                 return;
             }
 
-            _currentBullets --;
+            _currentBullets -= _bulletsShootOnce;
             _nextFireTime = 0f;
             _canShoot = false;
 
             EventManager<string>.TriggerEvent(GameEvents.FireWeapon, _currentBulletsId); // 触发开火事件
+
+            _impulse.m_ImpulseDefinition.m_ImpulseDuration = _impulseDuration;
+            _impulse?.GenerateImpulse(_impulsePower);
+            
             
             // 1. 相机中心射线：决定「我想打哪」
             Ray ray = _camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
@@ -173,7 +203,7 @@ namespace AdventureSample.Player
             {
                 Debug.Log($"<color=red>[开火]</color> 击中了：{aimCollider.gameObject.name}");
                 // 拓展：扣血、弹孔、曳光线从 muzzle 连到 aimPoint
-                _impulse?.GenerateImpulse(_impulseTime);
+                
             }
             else
             {

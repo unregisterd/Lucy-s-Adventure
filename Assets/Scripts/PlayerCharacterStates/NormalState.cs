@@ -17,8 +17,12 @@ namespace AdventureSample.Player
             _ctx = machine.Context;
         }
 
+
+
         public void OnEnter()
         {
+            // 恢复初始动画
+            _ctx.Animator.runtimeAnimatorController = _ctx.InitialAnimatorController;
             // 确保关闭所有动画层
             _ctx.Animator.SetBool("IsArmed", false);
             _ctx.Animator.SetBool("IsAiming", false);
@@ -26,6 +30,9 @@ namespace AdventureSample.Player
             _ctx.WeaponController.HideWeapon();
             // 确保关闭脊椎不压低
             _ctx.SpineAdjuster.SetDown(false, 0);
+
+            // 订阅武器变化
+            EventManager<string>.StartListening(GameEvents.WeaponArmed, onWeaponArmed);
             
             _idleTimer = 0f;
             _ctx.LookAt.SetLooking(false);
@@ -33,20 +40,6 @@ namespace AdventureSample.Player
 
         public void OnUpdate()
         {
-            // 按 M 键拔手枪
-            if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame && ItemInventory.Instance.Has(WeaponNames.Pistol))
-            {
-                EventManager<string>.TriggerEvent(GameEvents.WeaponlArmed, WeaponNames.Pistol);
-                ChangeAnimation();
-            }
-
-            if (Keyboard.current != null && Keyboard.current.nKey.wasPressedThisFrame && ItemInventory.Instance.Has(WeaponNames.Refle))
-            {
-                EventManager<string>.TriggerEvent(GameEvents.WeaponlArmed, WeaponNames.Refle);
-                ChangeAnimation();
-            }
-            
-            
             bool isMoving = _ctx.Input.move.sqrMagnitude > 0.01f;
             bool isGrounded = _ctx.Controller.Grounded;
             
@@ -67,14 +60,17 @@ namespace AdventureSample.Player
             }
         }
 
-        private void ChangeAnimation()
-        {
-            _ctx.Animator.runtimeAnimatorController = _ctx.WeaponController.OverrideController;
-            _machine.ChangeState(_machine.Armed); 
-        }
-
         public void OnExit()
         {
+            // 取消订阅
+            EventManager<string>.StopListening(GameEvents.WeaponArmed, onWeaponArmed);
+        }
+
+        private void onWeaponArmed(string weaponId)
+        {
+            if(weaponId == WeaponNames.Fist) return;
+            _ctx.Animator.runtimeAnimatorController = _ctx.WeaponController.OverrideController;
+            _machine.ChangeState(_machine.Armed); 
         }
     }
 }

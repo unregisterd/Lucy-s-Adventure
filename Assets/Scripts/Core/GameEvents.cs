@@ -19,6 +19,6 @@ public static class GameEvents
     public const string FireWeapon = "FireWeapon"; // 开火事件
     public const string ReloadBullets = "ReloadBullets"; // 装弹事件
     public const string InArmedState = "InArmedState"; // 处于持枪状态
-    public const string WeaponlArmed = "WeaponArmed"; // 武器装备事件
-
+    public const string WeaponArmed = "WeaponArmed"; // 武器装备事件
+    public const string WeaponPutBack = "WeaponPutBack"; // 卸下武器
 }

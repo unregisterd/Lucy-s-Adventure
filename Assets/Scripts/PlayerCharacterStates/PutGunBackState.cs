@@ -15,7 +15,7 @@ namespace AdventureSample.Player
         public void OnEnter()
         {
             _machine.Context.Animator.SetTrigger("PutGunBack");
-            
+            EventManager<string>.TriggerEvent(GameEvents.WeaponPutBack, _machine.Context.WeaponController.BulletsId);
         }
 
         public void OnUpdate()
@@ -26,7 +26,7 @@ namespace AdventureSample.Player
 
             var info = animator.GetCurrentAnimatorStateInfo(UpperBodyLayer);
             if (!info.IsName(PutGunBackStateName)) return;    // 还没真正进到收枪动画
-            if (info.normalizedTime >= 1f)                    // 播到 100%
+            if (info.normalizedTime >= 0.99f)                    
             {
                 _machine.Context.Animator.SetBool("IsArmed", false);
                 _machine.ChangeState(_machine.Normal);

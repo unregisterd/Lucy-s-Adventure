@@ -14,6 +14,8 @@ public class WeaponDefinition : ItemDefinition
     
     [Header("子弹参数")]
     public string bulletsId = "bullets"; // 子弹的 Id
+    [Tooltip("一次发射多少子弹")]
+    public int bulletsShootOnce = 1;
     [Tooltip("弹匣容量")]
     public int bulletsMag = 10;
 
@@ -26,6 +28,7 @@ public class WeaponDefinition : ItemDefinition
     public AnimatorOverrideController animatorOverride;
 
     [Header("射击反馈")]
-    public float impulseTime = 0.35f;
+    public float impulsePower = 0.35f;
+    public float impulseDuration = 0.4f;
 
 }
