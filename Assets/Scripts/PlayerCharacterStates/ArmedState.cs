@@ -21,8 +21,8 @@ namespace AdventureSample.Player
         {
             _ctx.Animator.SetBool("IsArmed", true);
             _ctx.Animator.SetBool("IsAiming", false);
-            _machine.Context.SpineAdjuster.SetDown(true, 5); // 持枪时调整脊椎
-            _ctx.WeaponController.ShowWeapon();
+            
+           //  _ctx.WeaponController.ShowWeapon();
 
             EventManager<string>.StartListening(GameEvents.WeaponArmed, onWeaponArmed); // 订阅
 
@@ -50,23 +50,29 @@ namespace AdventureSample.Player
 
         public void OnExit() 
         {
-            _ctx.SpineAdjuster.SetDown(false, 0); // 退出持枪，恢复脊椎
+            // _ctx.SpineAdjuster.SetDown(false, 0); // 退出持枪，恢复脊椎
             EventManager<string>.StopListening(GameEvents.WeaponArmed, onWeaponArmed); // 取消订阅
         }
 
-                private void onWeaponArmed(string weaponId)
+        private void onWeaponArmed(string weaponId)
         {
             if (weaponId == WeaponNames.Fist)
             {
                 // 播放收枪动画
                 _machine.ChangeState(_machine.PutGunBack);
+                return;
                 
             }
-            else
+            else if(weaponId == WeaponNames.Pistol)
             {
-                _ctx.Animator.runtimeAnimatorController = _ctx.WeaponController.OverrideController;
+                _ctx.SpineAdjuster.SetDown(true, 5); // 持手枪时调整脊椎
             }
-               
+            else if(weaponId == WeaponNames.Pistol)
+            {
+                _ctx.SpineAdjuster.SetDown(false, 0); // 持步枪时不压低脊柱
+            }
+            _ctx.Animator.runtimeAnimatorController = _ctx.WeaponController.OverrideController;
+          
         }
     }
 }

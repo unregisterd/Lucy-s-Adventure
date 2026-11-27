@@ -14,7 +14,7 @@ namespace AdventureSample.Player
 
         public void OnEnter()
         {
-            _machine.Context.Animator.SetTrigger("PutGunBack");
+            _machine.Context.Animator.SetTrigger("PutGunBack"); // Trigger参数
             EventManager<string>.TriggerEvent(GameEvents.WeaponPutBack, _machine.Context.WeaponController.BulletsId);
         }
 
@@ -26,17 +26,25 @@ namespace AdventureSample.Player
 
             var info = animator.GetCurrentAnimatorStateInfo(UpperBodyLayer);
             if (!info.IsName(PutGunBackStateName)) return;    // 还没真正进到收枪动画
-            if (info.normalizedTime >= 0.99f)                    
+            if(info.normalizedTime >= 0.95f)
             {
-                _machine.Context.Animator.SetBool("IsArmed", false);
                 _machine.ChangeState(_machine.Normal);
             }
         }
 
         public void OnExit()
         {
+            
+            // 确保角色不处于 Arm 状态
+            _machine.Context.Animator.SetBool("IsArmed", false);
+
+            // 确保枪隐藏
             _machine.Context.WeaponController.HideWeapon();
             _machine.Context.SpineAdjuster.SetDown(false, 0);
+
+            // 恢复初始动画
+            _machine.Context.Animator.runtimeAnimatorController = _machine.Context.InitialAnimatorController;
+            
         }
     }
 }

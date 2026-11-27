@@ -21,7 +21,7 @@ namespace AdventureSample.Player
 
         public void OnEnter()
         {
-            // 恢复初始动画
+            // 确保恢复初始动画
             _ctx.Animator.runtimeAnimatorController = _ctx.InitialAnimatorController;
             // 确保关闭所有动画层
             _ctx.Animator.SetBool("IsArmed", false);
@@ -29,7 +29,7 @@ namespace AdventureSample.Player
             // 确保关闭武器显示
             _ctx.WeaponController.HideWeapon();
             // 确保关闭脊椎不压低
-            _ctx.SpineAdjuster.SetDown(false, 0);
+            // _ctx.SpineAdjuster.SetDown(false, 0);
 
             // 订阅武器变化
             EventManager<string>.StartListening(GameEvents.WeaponArmed, onWeaponArmed);
@@ -69,6 +69,10 @@ namespace AdventureSample.Player
         private void onWeaponArmed(string weaponId)
         {
             if(weaponId == WeaponNames.Fist) return;
+            if(weaponId == WeaponNames.Pistol)
+            {
+                _ctx.SpineAdjuster.SetDown(true, 5);
+            }
             _ctx.Animator.runtimeAnimatorController = _ctx.WeaponController.OverrideController;
             _machine.ChangeState(_machine.Armed); 
         }
