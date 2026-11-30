@@ -8,6 +8,8 @@ namespace AdventureSample.Enemy
     {
         private EnemyStateMachine _machine;
         private EnemyStateContext _ctx;
+        private Animator _animator;
+        private EnemyController _controller;
         private bool _isBuffed = false;
        
 
@@ -15,18 +17,22 @@ namespace AdventureSample.Enemy
         {
             _machine = machine;
             _ctx = machine.Context;
+            _animator = _ctx.Animator;
+            _controller = _ctx.EnemyController;
         }
         public void OnEnter()
         {
-            _ctx.Animator.SetBool(AnimatorParameters.Moving, true);
-            _ctx.EnemyController.GetNewWayPoint();
+            _animator.SetBool(AnimatorParameters.Moving, true);
+            // 巡逻状态，查找下一个目标点
+            if(_controller.movingState == MovingStates.PATROL)
+                _controller.GetNewWayPoint();
 
         }
 
         public void OnUpdate()
         {
             // 控制奔跑速度和转向，与 agent 同步
-            var agent = _ctx.EnemyController.Agent;
+            var agent = _controller.Agent;
             // 速度的向量
             Vector3 localVelocity = _ctx.Transform.InverseTransformDirection(agent.velocity);
 
@@ -36,19 +42,21 @@ namespace AdventureSample.Enemy
             float x = agent.speed > 0.01f ? Mathf.Clamp(localVelocity.x / agent.speed, -1f, 1f) : 0f;
             float y = agent.speed > 0.01f ? Mathf.Clamp(localVelocity.z /agent.speed, -1f, 1f) : 0f;
             
-            _ctx.Animator.SetFloat(AnimatorParameters.RunPlayback, playback, 0.1f, Time.deltaTime);
-            _ctx.Animator.SetFloat(AnimatorParameters.MoveX, x, 0.1f, Time.deltaTime);
-            _ctx.Animator.SetFloat(AnimatorParameters.MoveY, y, 0.1f, Time.deltaTime);
+            _animator.SetFloat(AnimatorParameters.RunPlayback, playback, 0.1f, Time.deltaTime);
+            _animator.SetFloat(AnimatorParameters.MoveX, x, 0.1f, Time.deltaTime);
+            _animator.SetFloat(AnimatorParameters.MoveY, y, 0.1f, Time.deltaTime);
 
-            // 移动过程中发现玩家————只触发一次
-            if (!_isBuffed && _ctx.EnemyController.FoundPlayer())
+            // 处于追逐状态且暂时未触发 buff 状态，触发buff动画
+            if (!_isBuffed && _controller.movingState == MovingStates.CHASE)
             {
                 _isBuffed = true;
                 _machine.ChangeState(_machine.Buff);
             }
 
-            if (_ctx.EnemyController.isArrived)
+            // 如果处于巡逻状态且到达目标点，消除 buff 状态，触发 cast 动画
+            if (_controller.movingState == MovingStates.PATROL && _controller.isArrived)
             {
+                _isBuffed = false;
                 _machine.ChangeState(_machine.Cast);
             }
             
@@ -56,8 +64,7 @@ namespace AdventureSample.Enemy
 
         public void OnExit()
         {
-            _ctx.Animator.SetBool(AnimatorParameters.Moving, false);
-            
+            _animator.SetBool(AnimatorParameters.Moving, false);
         }
     
     }

@@ -43,7 +43,8 @@ namespace AdventureSample.Player
         private void Update()
         {
             // 2. Mathf.Lerp(a, b, t) 在 a 和 b 之间插值，t 越大越接近 b
-            _currentDownAngle = Mathf.Lerp(_currentDownAngle, _targetAngle, Time.deltaTime * transitionSpeed);
+            float offset = Mathf.Clamp01(Time.deltaTime * transitionSpeed);
+            _currentDownAngle = Mathf.Lerp(_currentDownAngle, _targetAngle, offset);
 
             // 瞄准时，把相机的俯仰角映射到脊椎上
             float targetPitch = 0f;
@@ -53,7 +54,7 @@ namespace AdventureSample.Player
                 if (camPitch > 180f) camPitch -= 360f;                     // 350° → -10°
                 targetPitch = Mathf.Clamp(camPitch, -pitchClamp, pitchClamp);
             }
-            _currentPitch = Mathf.Lerp(_currentPitch, targetPitch, Time.deltaTime * transitionSpeed);
+            _currentPitch = Mathf.Lerp(_currentPitch, targetPitch, Mathf.Clamp01(Time.deltaTime * transitionSpeed));
 
             // 用 Unity 自带的近似判断，如果极其接近，直接 Snap（吸附）到目标点
             if (Mathf.Approximately(_currentDownAngle, _targetAngle))

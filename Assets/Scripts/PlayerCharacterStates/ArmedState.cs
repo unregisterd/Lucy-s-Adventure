@@ -24,10 +24,10 @@ namespace AdventureSample.Player
             
            //  _ctx.WeaponController.ShowWeapon();
 
-            EventManager<string>.StartListening(GameEvents.WeaponArmed, onWeaponArmed); // 订阅
+            EventManager<string>.StartListening(GameEvents.WeaponArmedChanged, onWeaponArmed); // 订阅
 
             if (_ctx != null) _machine.Context.LookAt.SetLooking(false); // 持枪时禁用3米视线
-            EventManager<string>.TriggerEvent(GameEvents.InArmedState, _ctx.WeaponController.BulletsId);
+            EventManager<string>.TriggerEvent(GameEvents.WeaponArmedChanged, _ctx.WeaponController.currentWeaponId);
 
         }
 
@@ -41,7 +41,7 @@ namespace AdventureSample.Player
             }
 
             // 进入装弹
-            if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame && _ctx.WeaponController.BulletsLeft > 0 && _ctx.WeaponController.CurrentBullets < _ctx.WeaponController.BulletsMag)
+            if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame && _ctx.WeaponController.canReload())
             {
                 _ctx.Animator.SetTrigger("Reload");
                 // _ctx.WeaponController.ReloadBullets();
@@ -51,7 +51,7 @@ namespace AdventureSample.Player
         public void OnExit() 
         {
             // _ctx.SpineAdjuster.SetDown(false, 0); // 退出持枪，恢复脊椎
-            EventManager<string>.StopListening(GameEvents.WeaponArmed, onWeaponArmed); // 取消订阅
+            EventManager<string>.StopListening(GameEvents.WeaponArmedChanged, onWeaponArmed); // 取消订阅
         }
 
         private void onWeaponArmed(string weaponId)

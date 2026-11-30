@@ -15,7 +15,7 @@ namespace AdventureSample.Player
         public void OnEnter()
         {
             _machine.Context.Animator.SetTrigger("PutGunBack"); // Trigger参数
-            EventManager<string>.TriggerEvent(GameEvents.WeaponPutBack, _machine.Context.WeaponController.BulletsId);
+            EventManager<string>.TriggerEvent(GameEvents.WeaponPutBack, _machine.Context.WeaponController.currentBulletsId);
         }
 
         public void OnUpdate()

@@ -9,7 +9,7 @@ namespace AdventureSample.Player
         private readonly CharacterStateMachine _machine;
         private readonly CharacterStateContext _ctx;
         private float _idleTimer;
-        private const float IdleThreshold = 4f;
+        private const float IdleThreshold = 6f;
 
         public NormalState(CharacterStateMachine machine)
         {
@@ -29,10 +29,10 @@ namespace AdventureSample.Player
             // 确保关闭武器显示
             _ctx.WeaponController.HideWeapon();
             // 确保关闭脊椎不压低
-            // _ctx.SpineAdjuster.SetDown(false, 0);
+            _ctx.SpineAdjuster.SetDown(false, 0);
 
             // 订阅武器变化
-            EventManager<string>.StartListening(GameEvents.WeaponArmed, onWeaponArmed);
+            EventManager<string>.StartListening(GameEvents.WeaponArmedChanged, onWeaponArmed);
             
             _idleTimer = 0f;
             _ctx.LookAt.SetLooking(false);
@@ -63,7 +63,7 @@ namespace AdventureSample.Player
         public void OnExit()
         {
             // 取消订阅
-            EventManager<string>.StopListening(GameEvents.WeaponArmed, onWeaponArmed);
+            EventManager<string>.StopListening(GameEvents.WeaponArmedChanged, onWeaponArmed);
         }
 
         private void onWeaponArmed(string weaponId)

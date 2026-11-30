@@ -70,11 +70,11 @@ namespace AdventureSample.Player
 
             // 2. 平滑控制 IK 权重
             float targetWeight = (_isLooking && _bestTarget != null && _dynamicTarget != null) ? 1f : 0f;
-            headAimConstraint.weight = Mathf.Lerp(headAimConstraint.weight, targetWeight, Time.deltaTime * followSpeed);
+            headAimConstraint.weight = Mathf.Lerp(headAimConstraint.weight, targetWeight, Mathf.Clamp01(Time.deltaTime * followSpeed));
 
             if (_bestTarget != null && _dynamicTarget != null)
             {
-                _dynamicTarget.position = Vector3.Lerp(
+                _dynamicTarget.position = Vector3.MoveTowards(
                 _dynamicTarget.position,
                 _bestTarget.position,
                 Time.deltaTime * followSpeed);

@@ -311,15 +311,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 5036643752319761161, guid: d8c7f165d5f77bc4f8f263da01e15b49,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2051816793}
-    - targetCorrespondingSourceObject: {fileID: 5036643752319761161, guid: d8c7f165d5f77bc4f8f263da01e15b49,
-        type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 2051816797}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d8c7f165d5f77bc4f8f263da01e15b49, type: 3}
 --- !u!1 &542508511
 GameObject:
@@ -1442,46 +1434,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   item: {fileID: 11400000, guid: 3a2559e5b8464434f8c37bf974551c77, type: 2}
---- !u!1 &2051816792 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 5036643752319761161, guid: d8c7f165d5f77bc4f8f263da01e15b49,
-    type: 3}
-  m_PrefabInstance: {fileID: 359706649}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &2051816793
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2051816792}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e2abc523b594983488aea656dbe4f5d3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  item: {fileID: 11400000, guid: 9c29c3d9a7f39364d92cffb84ac73038, type: 2}
---- !u!65 &2051816797
-BoxCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2051816792}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.020257002, y: 0.100000024, z: 0.07980841}
-  m_Center: {x: 0, y: 0, z: 0}
 --- !u!1001 &49411319980079823
 PrefabInstance:
   m_ObjectHideFlags: 0

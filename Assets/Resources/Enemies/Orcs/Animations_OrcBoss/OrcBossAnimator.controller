@@ -454,37 +454,10 @@ BlendTree:
     m_CycleOffset: 0
     m_DirectBlendParameter: RunPlayback
     m_Mirror: 0
-  - serializedVersion: 2
-    m_Motion: {fileID: 316791946063666910, guid: 1dd68f03815b5cb40a1dde8514f26dcd,
-      type: 3}
-    m_Threshold: 0.33333334
-    m_Position: {x: 0, y: -1}
-    m_TimeScale: 1
-    m_CycleOffset: 0
-    m_DirectBlendParameter: RunPlayback
-    m_Mirror: 0
-  - serializedVersion: 2
-    m_Motion: {fileID: 8690385454381023157, guid: 88a7d086cfc56d448b06909c71fda0d8,
-      type: 3}
-    m_Threshold: 0.6666667
-    m_Position: {x: -1, y: 0}
-    m_TimeScale: 1
-    m_CycleOffset: 0
-    m_DirectBlendParameter: RunPlayback
-    m_Mirror: 0
-  - serializedVersion: 2
-    m_Motion: {fileID: -2258896646661389402, guid: c9b49d516493de344953920c8c999129,
-      type: 3}
-    m_Threshold: 1
-    m_Position: {x: 1, y: 0}
-    m_TimeScale: 1
-    m_CycleOffset: 0
-    m_DirectBlendParameter: RunPlayback
-    m_Mirror: 0
   m_BlendParameter: MoveX
   m_BlendParameterY: MoveY
   m_MinThreshold: 0
-  m_MaxThreshold: 1
+  m_MaxThreshold: 0
   m_UseAutomaticThresholds: 1
   m_NormalizedBlendValues: 0
   m_BlendType: 1

@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using System.Collections;
 using UnityEngine;
+using System.Runtime.Serialization;
 
 /// <summary>
 /// 池子管理器，按预制体管理多个 ObjectPool。
@@ -68,5 +70,17 @@ public class PoolManager : MonoBehaviour
 
         // 找不到来源，保险起见直接销毁
         Destroy(obj);
+    }
+
+    public void Release(GameObject obj, float delay)
+    {
+        if(obj == null) return;
+        StartCoroutine(ReleaseAfterDelay(obj, delay));
+    }
+
+    private IEnumerator ReleaseAfterDelay(GameObject obj, float delay)
+    {
+        yield return new WaitForSeconds(delay);
+        Release(obj);
     }
 }

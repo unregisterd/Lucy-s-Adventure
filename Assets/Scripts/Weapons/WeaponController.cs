@@ -1,6 +1,9 @@
 using UnityEngine;
 using Cinemachine;
+using System.Collections;
 using System.Collections.Generic;
+using UnityEngine.PlayerLoop;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace AdventureSample.Player
 {
@@ -17,7 +20,7 @@ namespace AdventureSample.Player
         /// </summary>
         [Tooltip("WeaponSocket")]
         [SerializeField] private Transform weaponSocket;
-        private string _currentWeaponId; // 当前所使用的武器 Id
+        public string currentWeaponId { get; private set; } // 当前所使用的武器 Id
         private GameObject _weaponPrefab;
         private GameObject _currentWeapon;
         private Transform _muzzlePoint;
@@ -27,17 +30,16 @@ namespace AdventureSample.Player
         /// </summary>
         private readonly Dictionary<string, GameObject> _weaponInstances = new Dictionary<string, GameObject>();
 
-        /// <summary>
-        /// 子弹设置
-        /// </summary>
-        private string _currentBulletsId; // 当前武器所使用的子弹Id
-        public string BulletsId => _currentBulletsId;
-        private int _bulletsMag; // 当前武器的弹匣容量
-        public int BulletsMag => _bulletsMag;
-        private int _bulletsLeft = 0; // 剩余子弹数
-        public int BulletsLeft => _bulletsLeft;
-        private int _currentBullets = 0; // 当前子弹数量
-        public int CurrentBullets => _currentBullets;
+        [Header("生成并移动视觉弹道")]
+        [SerializeField] GameObject bulletTrail; // 子弹的轨迹
+        [SerializeField] GameObject muzzleFlashPrefab; // 枪口火光效果
+        [SerializeField] private float tracerSpeed = 120f; // 轨迹速度
+        private float _flashTime; // 火光时间
+        public string currentBulletsId { get; private set; } // 当前武器所使用的子弹Id
+        public int bulletsMag { get; private set; } // 当前武器的弹匣容量
+        public int bulletsLeft { get; private set; } = 0; // 剩余子弹数
+        
+        public int currentBullets { get; private set; } = 0; // 当前子弹数量
         private int _bulletsShootOnce;
 
         /// <summary> 用字典保存弹匣中的子弹数量 </summary>
@@ -65,12 +67,12 @@ namespace AdventureSample.Player
         
         private void OnEnable()
         {
-            EventManager<string>.StartListening(GameEvents.WeaponArmed, OnWeaponArmed);
+            EventManager<string>.StartListening(GameEvents.WeaponArmedChanged, OnWeaponArmed);
         }
 
         private void OnDisable()
         {
-            EventManager<string>.StopListening(GameEvents.WeaponArmed, OnWeaponArmed);
+            EventManager<string>.StopListening(GameEvents.WeaponArmedChanged, OnWeaponArmed);
         }
 
         private void OnWeaponArmed(string weaponId)
@@ -82,9 +84,9 @@ namespace AdventureSample.Player
             }
 
             // 切换武器时保存之前的武器弹匣
-            if (!string.IsNullOrEmpty(_currentBulletsId))
+            if (!string.IsNullOrEmpty(currentBulletsId))
             {
-                _ammoInMagazines[_currentWeaponId] = _currentBullets;
+                _ammoInMagazines[currentWeaponId] = currentBullets;
             }
 
             // 查总表，获取关键信息参数
@@ -102,32 +104,37 @@ namespace AdventureSample.Player
             }
 
             _weaponPrefab = def.weaponPrefab;
-            _muzzlePoint = def.muzzlePoint;
-            _currentWeaponId = weaponId;
+            
+            currentWeaponId = weaponId;
 
-            if(!_weaponInstances.TryGetValue(_currentWeaponId, out _currentWeapon))
+            if(!_weaponInstances.TryGetValue(currentWeaponId, out _currentWeapon))
             {
                 _currentWeapon = Instantiate(_weaponPrefab, weaponSocket, false);
-                _weaponInstances.Add(_currentWeaponId, _currentWeapon);
+                _weaponInstances.Add(currentWeaponId, _currentWeapon);
             }
+
+            _muzzlePoint = _currentWeapon.transform.Find("MuzzlePoint");
             ShowWeapon();
 
             // 更新弹匣数量
-            _currentBullets = _ammoInMagazines.ContainsKey(_currentWeaponId) ? _ammoInMagazines[_currentWeaponId] : 0;
+            currentBullets = _ammoInMagazines.ContainsKey(currentWeaponId) ? _ammoInMagazines[currentWeaponId] : 0;
 
-            _currentBulletsId = def.bulletsId;
-            _bulletsMag = def.bulletsMag;
+            EventManager<int>.TriggerEvent(GameEvents.AmmoChanged, currentBullets);
+
+            currentBulletsId = def.bulletsId;
+            bulletsMag = def.bulletsMag;
             _shootRange = def.shootRange;
             _fireRate = def.fireRate;
             _impulsePower = def.impulsePower;
             _impulseDuration = def.impulseDuration;
             _overrideController = def.animatorOverride;
             _bulletsShootOnce = def.bulletsShootOnce;
+            _flashTime = def.flashTime;
 
 
-            if (ItemInventory.Instance.Has(_currentBulletsId))
+            if (ItemInventory.Instance.Has(currentBulletsId))
             {
-                _bulletsLeft = ItemInventory.Instance.GetCount(_currentBulletsId);
+                bulletsLeft = ItemInventory.Instance.GetCount(currentBulletsId);
             }
                 
         }
@@ -149,8 +156,8 @@ namespace AdventureSample.Player
         public void UpdataLeftBullets()
         {
             // 实时检查背包中剩余的子弹数量
-            _bulletsLeft = ItemInventory.Instance.Has(_currentBulletsId) 
-                ? ItemInventory.Instance.GetCount(_currentBulletsId) : 0;
+            bulletsLeft = ItemInventory.Instance.Has(currentBulletsId) 
+                ? ItemInventory.Instance.GetCount(currentBulletsId) : 0;
         }
     
         
@@ -158,23 +165,24 @@ namespace AdventureSample.Player
         {
             if (_camera == null || !_canShoot) return;
             
-            if(_currentBullets <= 0)
+            if(currentBullets <= 0)
             {
                 Debug.Log("<color=yellow>[开火]</color> 没子弹了");
                 return;
             }
 
-            _currentBullets -= _bulletsShootOnce;
+            currentBullets -= _bulletsShootOnce;
             _nextFireTime = 0f;
             _canShoot = false;
 
-            EventManager<string>.TriggerEvent(GameEvents.FireWeapon, _currentBulletsId); // 触发开火事件
+            // 武器状态改变(子弹)
+            EventManager<int>.TriggerEvent(GameEvents.AmmoChanged, currentBullets); // 触发开火事件
 
             _impulse.m_ImpulseDefinition.m_ImpulseDuration = _impulseDuration;
             _impulse?.GenerateImpulse(_impulsePower);
             
             
-            // 1. 相机中心射线：决定「我想打哪」
+            // 相机中心射线：决定「我想打哪」
             Ray ray = _camera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
             Vector3 aimPoint = ray.origin + ray.direction * _shootRange;
             Collider aimCollider = null;
@@ -185,54 +193,72 @@ namespace AdventureSample.Player
                 aimPoint = aimHit.point;
                 aimCollider = aimHit.collider;
             }
-
-            // 2. 枪口 → 目标点：中间有没有东西挡着
-            Vector3 muzzle = _muzzlePoint != null ? _muzzlePoint.position : transform.position;
-            float distance = Vector3.Distance(muzzle, aimPoint);
-
-            if (Physics.Linecast(muzzle, aimPoint, out RaycastHit block, shootLayer,
-                                QueryTriggerInteraction.Ignore)
-                && block.distance < distance - 0.01f)
+            if(aimCollider != null)
             {
-                // 墙挡在枪口和目标之间 → 实际打在墙上
-                Debug.Log($"<color=orange>[被挡]</color> 打在：{block.collider.name}");
-                return;
-            }
+                Debug.Log($"<color = red>[开火]</color> 击中了：{aimCollider.gameObject.name}");
+                // 下面处理伤害等命中逻辑
 
-            if (aimCollider != null)
-            {
-                Debug.Log($"<color=red>[开火]</color> 击中了：{aimCollider.gameObject.name}");
-                // 拓展：扣血、弹孔、曳光线从 muzzle 连到 aimPoint
-                
+
+
+
             }
-            else
+            else Debug.Log("[开火] 打空了");
+
+            Vector3 muzzle = _muzzlePoint.position;
+            Vector3 direction = (aimPoint - muzzle).normalized;
+
+            // 从 muzzle 发射粒子/视觉弹道，朝 direction
+
+            // 粒子效果：取特效火光用对象池生成
+            GameObject flash = PoolManager.Instance.Get(muzzleFlashPrefab, _muzzlePoint.position, _muzzlePoint.rotation);
+            PoolManager.Instance.Release(flash, _flashTime);
+
+            // 弹道效果
+            if(bulletTrail != null && direction.sqrMagnitude > 0.0001f)
             {
-                Debug.Log("[开火] 打空了");
+                GameObject tracer = PoolManager.Instance.Get(bulletTrail, muzzle, Quaternion.LookRotation(direction));
+                StartCoroutine(MoveTracer(tracer.transform, aimPoint));
             }
+            
+        }
+
+        private IEnumerator MoveTracer(Transform tracer, Vector3 target)
+        {
+            while(tracer != null && (target - tracer.position).sqrMagnitude > 0.0025f)
+            {
+                tracer.position = Vector3.MoveTowards(tracer.position, target, tracerSpeed * Time.deltaTime);
+                yield return null;
+            }
+            // 归还弹道特效
+            if(tracer != null)
+                PoolManager.Instance.Release(tracer.gameObject); 
         }
        
 
         public void ReloadBullets()
         {
             int bullets = 0; // 能够装填的子弹数量
-            if (_bulletsLeft >= _bulletsMag - _currentBullets)
+            if (bulletsLeft >= bulletsMag - currentBullets)
             {
-                bullets = _bulletsMag - _currentBullets; // 装满弹匣
+                bullets = bulletsMag - currentBullets; // 装满弹匣
             }
             else
             {
-                bullets = _bulletsLeft; // 未装满弹匣
+                bullets = bulletsLeft; // 未装满弹匣
             }
-            _bulletsLeft -= bullets;
-            _currentBullets += bullets;
+            bulletsLeft -= bullets;
+            currentBullets += bullets;
 
             // 更新背包
-            ItemInventory.Instance.Remove(_currentBulletsId, bullets);
+            ItemInventory.Instance.Remove(currentBulletsId, bullets);
             
-            // 触发装弹事件
-            EventManager<string>.TriggerEvent(GameEvents.ReloadBullets, _currentBulletsId);
+            // 武器状态改变（子弹数量改变
+            EventManager<int>.TriggerEvent(GameEvents.AmmoChanged, currentBullets);
         }
 
+        // 判断是否可以装弹，背包子弹数大于 0 并且当前弹匣子弹数量小于弹匣容量时返回true
+        public bool canReload() => bulletsLeft > 0 && currentBullets < bulletsMag;
+        
         public void ShowWeapon()
         {
             if (_currentWeapon != null) _currentWeapon.SetActive(true);

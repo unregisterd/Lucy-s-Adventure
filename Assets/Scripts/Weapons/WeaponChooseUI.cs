@@ -114,7 +114,7 @@ public class WeaponChooseUI : MonoBehaviour
         // 重点：在面板关闭这一刻，如果有暂存武器才真正执行切换
         if (!string.IsNullOrEmpty(pendingWeaponId))
         {
-            EventManager<string>.TriggerEvent(GameEvents.WeaponArmed, pendingWeaponId);
+            EventManager<string>.TriggerEvent(GameEvents.WeaponArmedChanged, pendingWeaponId);
             pendingWeaponId = "";
         }
     }

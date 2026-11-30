@@ -8,30 +8,46 @@ using UnityEngine.UIElements;
 
 namespace AdventureSample.Enemy
 {
+    // 移动状态：巡逻、追逐
+    public enum MovingStates { PATROL, CHASE };
     public class EnemyController : MonoBehaviour
     {
         [Header("基础参数")]
         [Tooltip("视线范围")]
         [SerializeField] private float sightRadius = 8f; // 视线半径
-        [Tooltip("视线角度")]
-        [SerializeField, Range(0f, 360f)] private float sightAngle = 120f;
+        [Tooltip("距离目标到达时的最大距离")]
         [SerializeField] private float arriveThreshold = 0.5f; 
         [SerializeField] private LayerMask targetLayer;
-
         [Tooltip("巡逻总范围")]
         [SerializeField] private float patrolRadius = 12f;
         
-        private Vector3 _patrolCenter;
-        private  GameObject targetPlayer;
+        [Header("追逐参数")]
+        [SerializeField, Min(0.05f)] private float chaseRepathInterval = 0.25f;
+        [SerializeField, Min(0f)] private float chasePathDistance = 0.5f;
+        
+        private float _nextChaseRepathTime;
+        private Vector3 _lastChaseDestination;
+        private GameObject _lastPathTarget;
+        
+        private Vector3 _patrolCenter; // 初始位置
+        private  GameObject _targetPlayer;
         private NavMeshAgent _agent;
+        private NavMeshQueryFilter _filter;
+
+        public MovingStates movingState { get; private set; } // 当前敌人所处的状态，只读
         public NavMeshAgent Agent => _agent;
-        public bool isArrived; // 敌人是否到达落脚点
-        private Vector3 _destinationPosition; // 随机落脚点的位置
+        public bool isArrived { get; private set; } // 敌人是否到达落脚点，只读
 
         private void Awake()
         {
             _agent = GetComponent<NavMeshAgent>();
-            _agent.updateRotation = false;
+            _filter =  new NavMeshQueryFilter
+            {
+                agentTypeID = _agent.agentTypeID,
+                areaMask = _agent.areaMask
+            };
+            // 将敌人的初始状态设置为巡逻状态
+            movingState = MovingStates.PATROL;
             _patrolCenter = transform.position;
             isArrived = false;
         }
@@ -40,10 +56,23 @@ namespace AdventureSample.Enemy
         private void Update()
         {
             if(_agent == null || !_agent.hasPath || _agent.isStopped) return;
-            if(_agent.remainingDistance <= arriveThreshold)
+            if(movingState == MovingStates.PATROL && _agent.remainingDistance <= arriveThreshold)
             {
                 isArrived = true;
             }
+            // 如果找到了玩家
+            if (FoundPlayer() && _targetPlayer != null)
+            {
+                // 设置当前敌人状态为追逐状态
+                movingState = MovingStates.CHASE;
+            }
+            // 如果没有找到玩家
+            else
+            {
+                // 设置当前敌人状态为巡逻状态
+                movingState = MovingStates.PATROL;
+            }
+            
         }
 
         public void GetNewWayPoint()
@@ -51,12 +80,10 @@ namespace AdventureSample.Enemy
             if(_agent == null || !_agent.isOnNavMesh) return;
             if(_agent.isStopped) return;
 
+            // 设置当前敌人状态为巡逻状态
+            movingState = MovingStates.PATROL;
             isArrived = false;
-            var filter = new NavMeshQueryFilter
-            {
-                agentTypeID = _agent.agentTypeID,
-                areaMask = _agent.areaMask
-            };
+            
             var path = new NavMeshPath();
 
             for(int i = 0; i < 16; i++)
@@ -68,48 +95,63 @@ namespace AdventureSample.Enemy
 
                 if(Vector3.Dot(transform.forward, randomPoint - transform.position) < 0f) continue;
 
-                // 检测随机目标是否适合作为落脚点
-                NavMeshHit hit; 
-
-                // 只在候选点附近找 NavMesh，避免吸附到障碍另一侧
-                if(!NavMesh.SamplePosition(randomPoint, out hit, 1f, filter)) continue;
-                if (!_agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete)
-                    continue;
-
-                if (_agent.SetPath(path))
-                {
-                    _destinationPosition = hit.position;
-                    return;
-                }
+                if(TrySetPath(randomPoint, path)) return;
             }
             // 将敌人拉回原点
             _agent.destination = _patrolCenter;
-
-            // Debug.LogError("找不到合适落脚点!");
         }
         
         public bool FoundPlayer()
         {
             // 以当前位置为中心，sightRadius 为半径查找周围所有的碰撞体
             var colliders = Physics.OverlapSphere(transform.position, sightRadius, targetLayer);
-
-            
             foreach(var target in colliders)
             {
                 if (target.CompareTag("Player"))
                 {
                     Vector3 directionToPlayer = target.bounds.center - transform.position;
                     if (Vector3.Dot(transform.forward, directionToPlayer) < 0f)
+                    {
                         continue;
-                    
-                    targetPlayer = target.gameObject;
-                    return true; 
+                    }
+                    _targetPlayer = target.gameObject;
+                    // 获取玩家位置
+                    Vector3 playerPosition = _targetPlayer.transform.position;
+
+                    bool targetChanged = target.gameObject != _lastPathTarget;
+                    bool moveEnough = (playerPosition - _lastChaseDestination).sqrMagnitude >= chasePathDistance * chasePathDistance;
+
+                    // 如果玩家移动或者玩家移动了一定的距离且时间达到刷新时间，就更新目标点
+                    if(targetChanged || (Time.time >= _nextChaseRepathTime && moveEnough))
+                    {
+                        var path = new NavMeshPath();
+                        if(!TrySetPath(playerPosition, path)) continue;
+
+                        _lastPathTarget = _targetPlayer;
+                        _lastChaseDestination = playerPosition;
+                        // 刷新下次追逐时间
+                        _nextChaseRepathTime = Time.time + chaseRepathInterval;    
+                    }
+                    return true;  
                 }
                 
             }
-            targetPlayer = null;
+            _targetPlayer = null;
             return false;
         }
+
+        private bool TrySetPath(Vector3 targetPosition, NavMeshPath path)
+        {
+            NavMeshHit hit;
+            // 只在目标点附近找 NavMesh，避免吸附到障碍另一侧
+            if(!NavMesh.SamplePosition(targetPosition, out hit, 1f, _filter)) return false;
+            if (!_agent.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete)
+                return false;
+            if(_agent.SetPath(path)) 
+                return true;
+            return false;
+        }
+        
 
         private void OnDrawGizmos()
         {

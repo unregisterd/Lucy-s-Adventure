@@ -16,11 +16,11 @@ MonoBehaviour:
   displayName: "\u624B\u67AA"
   itemNumber: 1
   icon: {fileID: 21300000, guid: b74c31d447d2f5d41a61081bdf5e7126, type: 3}
-  weaponPrefab: {fileID: 5036643752319761161, guid: d8c7f165d5f77bc4f8f263da01e15b49,
-    type: 3}
-  muzzlePoint: {fileID: 5248635158383851187, guid: 1511f8dc17a43fe41ac97fb4584fc6eb,
+  weaponPrefab: {fileID: 6007782910280923922, guid: c4c077a2580e2124a901c1df603e42c5,
     type: 3}
   bulletsId: pistolBullet
+  bulletPrefab: {fileID: 1551417492572840, guid: 79ea69f034f719f408ef7420f8bfb7d8,
+    type: 3}
   bulletsShootOnce: 1
   bulletsMag: 10
   shootRange: 10

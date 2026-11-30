@@ -35,7 +35,7 @@ namespace AdventureSample.Player
             {
                 _machine.Context.Input.ShootInput(false);
                 _machine.Context.WeaponController.Shoot();
-                if(_machine.Context.WeaponController.CurrentBullets > 0)
+                if(_machine.Context.WeaponController.currentBullets > 0)
                     _machine.Context.Animator.SetTrigger("Shoot");
             }
 
