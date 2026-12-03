@@ -17,6 +17,9 @@ namespace AdventureSample.Enemy
         public IEnemyState Moving { get; }
         public IEnemyState Buff { get; }
         public IEnemyState Cast { get; }
+        public IEnemyState GetHit { get; }
+        public IEnemyState Stunned { get; }
+        public IEnemyState Death { get; }
 
         // 构建构造函数
         public EnemyStateMachine(EnemyStateContext Context)
@@ -27,6 +30,9 @@ namespace AdventureSample.Enemy
             Moving = new EnemyMovingState(this);
             Buff = new EnemyBuffState(this);
             Cast = new EnemyCastState(this);
+            GetHit = new EnemyGetHitState(this);
+            Stunned = new EnemyStunnedState(this);
+            Death = new EnemyDeathState(this);
         }
 
         public void Tick() => CurrentState ?.OnUpdate();

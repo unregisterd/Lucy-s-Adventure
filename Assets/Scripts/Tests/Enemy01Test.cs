@@ -4,6 +4,9 @@ using UnityEngine;
 
 namespace AdventureSample.Test
 {
+    /// <summary>
+    /// 测试 Player 的视觉跟随效果
+    /// </summary>
     public class Enemy01Test : MonoBehaviour
     {
         [SerializeField] private Transform targetTransform;
@@ -11,13 +14,12 @@ namespace AdventureSample.Test
 
         private Vector3 _targetPosition;
         private Vector3 _originalPositon;
-        private Vector3 _currentPosition;
 
 
         private void Awake()
         {
             _originalPositon = transform.position;
-            _currentPosition = transform.position;
+            
         }
 
         private void Update()

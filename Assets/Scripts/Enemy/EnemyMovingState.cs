@@ -23,10 +23,20 @@ namespace AdventureSample.Enemy
         public void OnEnter()
         {
             _animator.SetBool(AnimatorParameters.Moving, true);
+
+            // 订阅受击状态
+            EventManager<string>.StartListening(GameEvents.PlayEnemyGetHitAnim, OnGetHit);
+
             // 巡逻状态，查找下一个目标点
             if(_controller.movingState == MovingStates.PATROL)
                 _controller.GetNewWayPoint();
 
+        }
+
+        private void OnGetHit(string enemyName)
+        {
+            // if(_ctx.Transform.gameObject.name != enemyName) return;
+            _machine.ChangeState(_machine.GetHit);
         }
 
         public void OnUpdate()
@@ -64,6 +74,7 @@ namespace AdventureSample.Enemy
 
         public void OnExit()
         {
+            EventManager<string>.StopListening(GameEvents.PlayEnemyGetHitAnim, OnGetHit);
             _animator.SetBool(AnimatorParameters.Moving, false);
         }
     

@@ -22,4 +22,8 @@ public static class GameEvents
     public const string WeaponArmedChanged = "WeaponArmedChanged"; // 武器状态改变
     public const string AmmoChanged = "AmmoChanged"; // 刷新当前弹匣子弹数量
     public const string WeaponPutBack = "WeaponPutBack"; // 卸下武器
+    public const string EnemyGetHit = "EnemyGetHit"; // 敌人受伤事件
+    public const string PlayEnemyGetHitAnim = "PlayEnemyGetHitAnim"; // 播放敌人受击动画
+    public const string PlayEnemyStunnedAnim = "PlayEnemyStunnedAnim"; // 播放敌人眩晕动画
+    public const string PlayEnemyDeadAnim = "PlayEnemyDeadAnim"; // 播放敌人死亡动画
 }

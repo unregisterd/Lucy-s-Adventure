@@ -18,6 +18,7 @@ namespace AdventureSample.Enemy
         public const string GetHit = "GetHit"; // 受伤
         public const string Stunned = "Stunned"; // 眩晕
         public const string ArrivedCast = "Arrived"; // 到达目标点
+        public const string Death = "Dead";
 
     
     }

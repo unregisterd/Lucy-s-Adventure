@@ -15,4 +15,4 @@ MonoBehaviour:
   itemId: rifleBullet
   displayName: "\u6B65\u67AA\u5B50\u5F39"
   itemNumber: 30
-  icon: {fileID: 21300000, guid: b74c31d447d2f5d41a61081bdf5e7126, type: 3}
+  icon: {fileID: 21300000, guid: ba302ebf6df47be40a5cd37c9ba109a3, type: 3}

@@ -30,4 +30,7 @@ public class WeaponDefinition : ItemDefinition
     public float impulsePower = 0.35f;
     public float impulseDuration = 0.4f;
 
+    [Header("伤害")]
+    public float damageCost = 3f;
+
 }

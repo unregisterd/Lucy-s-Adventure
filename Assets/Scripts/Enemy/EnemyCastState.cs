@@ -19,8 +19,16 @@ namespace AdventureSample.Enemy
         {
             _ctx.EnemyController.Agent.isStopped = true;
             _ctx.Animator.SetTrigger(AnimatorParameters.ArrivedCast);
+            EventManager<string>.StartListening(GameEvents.PlayEnemyGetHitAnim, OnGetHit);
             
         }
+
+        private void OnGetHit(string enemyName)
+        {
+            // if(_ctx.Transform.gameObject.name != enemyName) return;
+            _machine.ChangeState(_machine.GetHit);
+        }
+        
         public void OnUpdate()
         {
             var animator = _ctx.Animator;
@@ -34,6 +42,7 @@ namespace AdventureSample.Enemy
         }
         public void OnExit()
         {
+            EventManager<string>.StopListening(GameEvents.PlayEnemyGetHitAnim, OnGetHit);
             _ctx.EnemyController.Agent.isStopped = false;
         }
     

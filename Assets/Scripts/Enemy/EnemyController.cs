@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
+using AdventureSample.Player;
+using Unity.VisualScripting;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.AI;
@@ -13,6 +15,7 @@ namespace AdventureSample.Enemy
     public class EnemyController : MonoBehaviour
     {
         [Header("基础参数")]
+        [SerializeField] private float originalBloodLevel = 10f;
         [Tooltip("视线范围")]
         [SerializeField] private float sightRadius = 8f; // 视线半径
         [Tooltip("距离目标到达时的最大距离")]
@@ -33,6 +36,8 @@ namespace AdventureSample.Enemy
         private  GameObject _targetPlayer;
         private NavMeshAgent _agent;
         private NavMeshQueryFilter _filter;
+        private float _damageCost;
+        public float currentBloodLevel { get; private set; }
 
         public MovingStates movingState { get; private set; } // 当前敌人所处的状态，只读
         public NavMeshAgent Agent => _agent;
@@ -50,6 +55,37 @@ namespace AdventureSample.Enemy
             movingState = MovingStates.PATROL;
             _patrolCenter = transform.position;
             isArrived = false;
+            currentBloodLevel = originalBloodLevel;
+        }
+
+        private void OnEnable()
+        {
+            EventManager<string>.StartListening(GameEvents.EnemyGetHit, OnEnemyGetHit);
+            EventManager<float>.StartListening(GameEvents.EnemyGetHit, GetDamageCost);
+        }
+
+        private void OnDisable()
+        {
+            EventManager<string>.StopListening(GameEvents.EnemyGetHit, OnEnemyGetHit);
+            EventManager<float>.StopListening(GameEvents.EnemyGetHit, GetDamageCost);
+        }
+
+        // 在这里执行受伤逻辑
+        private void OnEnemyGetHit(string enemyName)
+        {
+            if(enemyName != gameObject.name) return;
+            currentBloodLevel -= _damageCost;
+            Debug.Log(currentBloodLevel);
+
+            EventManager<string>.TriggerEvent(GameEvents.PlayEnemyGetHitAnim, enemyName);
+        }
+
+        public void OnDestroy() => Destroy(gameObject);
+        
+
+        private void GetDamageCost(float damageCost)
+        {
+            _damageCost = damageCost;
         }
 
 
@@ -74,6 +110,9 @@ namespace AdventureSample.Enemy
             }
             
         }
+
+        // 获取敌人初始血量
+        public float GetOriginalBloodLevel() => originalBloodLevel;
 
         public void GetNewWayPoint()
         {
@@ -107,34 +146,30 @@ namespace AdventureSample.Enemy
             var colliders = Physics.OverlapSphere(transform.position, sightRadius, targetLayer);
             foreach(var target in colliders)
             {
-                if (target.CompareTag("Player"))
+                Vector3 directionToPlayer = target.bounds.center - transform.position;
+                if (Vector3.Dot(transform.forward, directionToPlayer) < 0f)
                 {
-                    Vector3 directionToPlayer = target.bounds.center - transform.position;
-                    if (Vector3.Dot(transform.forward, directionToPlayer) < 0f)
-                    {
-                        continue;
-                    }
-                    _targetPlayer = target.gameObject;
-                    // 获取玩家位置
-                    Vector3 playerPosition = _targetPlayer.transform.position;
-
-                    bool targetChanged = target.gameObject != _lastPathTarget;
-                    bool moveEnough = (playerPosition - _lastChaseDestination).sqrMagnitude >= chasePathDistance * chasePathDistance;
-
-                    // 如果玩家移动或者玩家移动了一定的距离且时间达到刷新时间，就更新目标点
-                    if(targetChanged || (Time.time >= _nextChaseRepathTime && moveEnough))
-                    {
-                        var path = new NavMeshPath();
-                        if(!TrySetPath(playerPosition, path)) continue;
-
-                        _lastPathTarget = _targetPlayer;
-                        _lastChaseDestination = playerPosition;
-                        // 刷新下次追逐时间
-                        _nextChaseRepathTime = Time.time + chaseRepathInterval;    
-                    }
-                    return true;  
+                    continue;
                 }
-                
+                _targetPlayer = target.gameObject;
+                // 获取玩家位置
+                Vector3 playerPosition = _targetPlayer.transform.position;
+
+                bool targetChanged = target.gameObject != _lastPathTarget;
+                bool moveEnough = (playerPosition - _lastChaseDestination).sqrMagnitude >= chasePathDistance * chasePathDistance;
+
+                // 如果玩家移动或者玩家移动了一定的距离且时间达到刷新时间，就更新目标点
+                if(targetChanged || (Time.time >= _nextChaseRepathTime && moveEnough))
+                {
+                    var path = new NavMeshPath();
+                    if(!TrySetPath(playerPosition, path)) continue;
+
+                    _lastPathTarget = _targetPlayer;
+                    _lastChaseDestination = playerPosition;
+                    // 刷新下次追逐时间
+                    _nextChaseRepathTime = Time.time + chaseRepathInterval;    
+                }
+                return true;                
             }
             _targetPlayer = null;
             return false;

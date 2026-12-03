@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// 背包系统。管物品增删查
+/// 背包系统。管物品增删查，动态
 /// </summary>
 public class ItemInventory : MonoBehaviour
 {
@@ -59,6 +59,7 @@ public class ItemInventory : MonoBehaviour
         return items.TryGetValue(itemId, out int count) ? count : 0;
     }
 
+    // 获取背包中所有物品的信息
     public Dictionary<string, int> GetAllItems()
     {
         return items;

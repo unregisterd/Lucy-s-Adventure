@@ -9,7 +9,8 @@ namespace AdventureSample.Player
         private readonly CharacterStateMachine _machine;
         private readonly CharacterStateContext _ctx;
         private float _idleTimer;
-        private const float IdleThreshold = 6f;
+        private const float _sadIdleThreshold = 6f;
+        private const float _lookFollowThreshold = 1.2f;
 
         public NormalState(CharacterStateMachine machine)
         {
@@ -45,9 +46,12 @@ namespace AdventureSample.Player
             
             if (!isMoving && isGrounded)
             {
-                _ctx.LookAt.SetLooking(true);
                 _idleTimer += Time.deltaTime;
-                if (_idleTimer >= IdleThreshold)
+                if(_idleTimer >= _lookFollowThreshold)
+                {
+                    _ctx.LookAt.SetLooking(true);
+                }
+                if (_idleTimer >= _sadIdleThreshold)
                 {
                     _machine.ChangeState(_machine.SadIdle);
                 }

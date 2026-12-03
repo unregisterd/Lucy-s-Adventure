@@ -70,7 +70,7 @@ public class InventoryPromptUI : MonoBehaviour
 
         var defBullets = database.Find(bulletsId);
         
-        promptText.text = defBullets.displayName + " : " + weaponController.currentBullets.ToString() + "/" + defWeapon.bulletsMag.ToString();
+        promptText.text = defBullets.displayName + " : " + weaponController.currentBulletsNumber.ToString() + "/" + defWeapon.bulletsMag.ToString();
     }
 
     // 实时更新子弹数量（动态参数

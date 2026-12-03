@@ -41,7 +41,7 @@ namespace AdventureSample.Player
             }
 
             // 进入装弹
-            if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame && _ctx.WeaponController.canReload())
+            if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
             {
                 _ctx.Animator.SetTrigger("Reload");
                 // _ctx.WeaponController.ReloadBullets();

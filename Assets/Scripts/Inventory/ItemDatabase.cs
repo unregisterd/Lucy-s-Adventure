@@ -1,7 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-// ItemDatabase.cs —— 所有物品的总表
+// ItemDatabase.cs —— 所有物品的总表（静态）
 
 [CreateAssetMenu(menuName = "AdventureSample/Item Database", fileName = "ItemDatabase")]
 public class ItemDatabase : ScriptableObject
