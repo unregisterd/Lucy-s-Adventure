@@ -18,6 +18,8 @@ namespace AdventureSample.Player
         [SerializeField] private ItemSlotUI slotPrefab;
         [SerializeField] private Transform slotParent;
         [SerializeField] private ItemDatabase itemDatabase;
+        [Tooltip("预热的格子数量")]
+        [SerializeField] private int slotPrewarmNumber = 10;
 
         [Header("玩家输入")]
         [SerializeField] private StarterAssetsInputs playerInput;
@@ -25,13 +27,15 @@ namespace AdventureSample.Player
 
         private bool _isPanelOpen;
 
-        // 简易物品对象池
-        private readonly List<ItemSlotUI> _slotPool = new List<ItemSlotUI>();
+        // 现有物品缓存
+        private readonly List<ItemSlotUI> _activeSlots = new List<ItemSlotUI>();
 
         private void Start()
         {
             backpackPanel.SetActive(false);
             _isPanelOpen = false;
+            // 预先生成10个格子
+            PoolManager.Instance.Prewarm(slotPrefab.gameObject, slotPrewarmNumber);
         }
 
         private void Update()
@@ -71,12 +75,10 @@ namespace AdventureSample.Player
         // 刷新物品格子
         private void Refresh()
         {
-            foreach(var slot in _slotPool)
-            {
-                slot.gameObject.SetActive(false);
-            }
-
-            int index = 0;
+            // 归还格子
+            foreach(var slot in _activeSlots) PoolManager.Instance.Release(slot.gameObject);
+            _activeSlots.Clear();
+            
             foreach(var pair in ItemInventory.Instance.GetAllItems())
             {
                 // 跳过武器
@@ -90,23 +92,13 @@ namespace AdventureSample.Player
                     continue;
                 }
 
-                ItemSlotUI slot = GetSlot(index++);
+                // ItemSlotUI slot = GetSlot(index++);
+                ItemSlotUI slot = PoolManager.Instance.Get(slotPrefab.gameObject).GetComponent<ItemSlotUI>();
+                _activeSlots.Add(slot);
+                slot.transform.SetParent(slotParent, false);
                 slot.SetData(item, pair.Value);
                 slot.gameObject.SetActive(true);
             }
-        }
-
-        // 需要格子时，从对象池中取，池子数量不够再创建新的
-        private ItemSlotUI GetSlot(int index)
-        {
-            while(_slotPool.Count <= index)
-            {
-                ItemSlotUI slot = Instantiate(slotPrefab, slotParent);
-                slot.gameObject.SetActive(false);
-                _slotPool.Add(slot);
-            }
-
-            return _slotPool[index];
         }
     }
 }

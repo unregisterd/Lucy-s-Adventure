@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Collections;
 using UnityEngine;
 using System.Runtime.Serialization;
+using System;
 
 /// <summary>
 /// 池子管理器，按预制体管理多个 ObjectPool。
@@ -50,8 +51,22 @@ public class PoolManager : MonoBehaviour
             poolDict[prefab] = pool;
         }
 
-        return pool.Get(position, rotation);
+        return pool.GetWithPR(position, rotation);
     }
+
+    public GameObject Get(GameObject prefab)
+    {
+        if(prefab == null) return null;
+
+        if(!poolDict.TryGetValue(prefab, out var pool))
+        {
+            pool = new ObjectPool(prefab, 0, poolRoot);
+            poolDict[prefab] = pool;
+        }
+        return pool.GetWithoutPR();
+    }
+
+
 
     /// <summary>归还对象。如果它有 PooledObject 组件，会自动归还；没有就手动调。</summary>
     public void Release(GameObject obj)

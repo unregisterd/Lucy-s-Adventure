@@ -15,34 +15,34 @@ using UnityEngine;
 /// 
 public class ObjectPool
 {
-    private GameObject prefab;          // 这个池子对应的预制体
-    private Transform poolRoot;         // 池子的父对象，让 Hierarchy 整洁
-    private Queue<GameObject> pool;     // 空闲对象队列
+    private GameObject _prefab;          // 这个池子对应的预制体
+    private Transform _poolRoot;         // 池子的父对象，让 Hierarchy 整洁
+    private Queue<GameObject> _pool;     // 空闲对象队列
 
     public ObjectPool(GameObject prefab, int prewarmCount, Transform poolRoot)
     {
-        this.prefab = prefab;
-        this.poolRoot = poolRoot;
-        pool = new Queue<GameObject>(prewarmCount);
+        this._prefab = prefab;
+        this._poolRoot = poolRoot;
+        _pool = new Queue<GameObject>(prewarmCount);
 
         // 预热：先生成一批，隐藏起来放进池子
         for (int i = 0; i < prewarmCount; i++)
         {
             var obj = CreateNew();
             obj.SetActive(false);
-            pool.Enqueue(obj);
+            _pool.Enqueue(obj);
         }
     }
 
-    /// <summary>从池子里取出一个对象。</summary>
-    public GameObject Get(Vector3 position, Quaternion rotation)
+    /// <summary>从池子里取出一个对象（需要设置位置和旋转量）。</summary>
+    public GameObject GetWithPR(Vector3 position, Quaternion rotation)
     {
         GameObject obj;
 
         // 池子里有就拿出来，没有就新建一个
-        if (pool.Count > 0)
+        if (_pool.Count > 0)
         {
-            obj = pool.Dequeue();
+            obj = _pool.Dequeue();
         }
         else
         {
@@ -54,21 +54,35 @@ public class ObjectPool
         return obj;
     }
 
+    /// <summary>从池子里取出一个对象（不需要设置具体的位置）。</summary>
+    public GameObject GetWithoutPR()
+    {
+        GameObject obj;
+
+        if (_pool.Count > 0) obj = _pool.Dequeue();
+        
+        else obj = CreateNew();
+
+        // obj.SetActive(true);
+
+        return obj;
+    }
+
     /// <summary>归还对象到池子。</summary>
     public void Release(GameObject obj)
     {
         obj.SetActive(false);
-        obj.transform.SetParent(poolRoot);
-        pool.Enqueue(obj);
+        obj.transform.SetParent(_poolRoot);
+        _pool.Enqueue(obj);
     }
 
     /// <summary>创建一个新实例，挂到池子根下。</summary>
     private GameObject CreateNew()
     {
-        var obj = Object.Instantiate(prefab, poolRoot);
+        var obj = Object.Instantiate(_prefab, _poolRoot);
         var pooled = obj.GetComponent<PooledObject>();
         if (pooled == null) pooled = obj.AddComponent<PooledObject>();
-        pooled.SetSourcePrefab(prefab);
+        pooled.SetSourcePrefab(_prefab);
         return obj;
     }
 }
